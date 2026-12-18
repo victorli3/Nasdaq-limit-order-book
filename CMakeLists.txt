@@ -19,19 +19,30 @@ else()
     message(FATAL_ERROR "Choose Release or Debug")
 endif()
 
-add_library(itch src/mapped_file.cpp)
+add_library(itch src/mapped_file.cpp src/book_baseline.cpp)
 target_include_directories(itch PUBLIC src)
 
 add_executable(itch-stats apps/itch_stats.cpp)
 target_link_libraries(itch-stats PRIVATE itch)
 add_executable(itch-slice apps/itch_slice.cpp)
 target_link_libraries(itch-slice PRIVATE itch)
+add_executable(itch-replay apps/itch_replay.cpp)
+target_link_libraries(itch-replay PRIVATE itch)
 add_executable(bench_parse bench/bench_parse.cpp)
 target_link_libraries(bench_parse PRIVATE itch)
 
 enable_testing()
 add_executable(test_parse tests/test_parse.cpp)
 target_link_libraries(test_parse PRIVATE itch)
+add_executable(test_book tests/test_book.cpp)
+target_link_libraries(test_book PRIVATE itch)
+add_executable(test_random tests/test_random.cpp)
+target_link_libraries(test_random PRIVATE itch)
+
 add_test(NAME parser COMMAND test_parse)
+add_test(NAME book COMMAND test_book)
+add_test(NAME random_book COMMAND test_random)
 add_test(NAME cli COMMAND ${CMAKE_CURRENT_SOURCE_DIR}/tests/test_cli.sh
          $<TARGET_FILE:itch-stats> $<TARGET_FILE:itch-slice> $<TARGET_FILE:bench_parse>)
+add_test(NAME replay COMMAND ${CMAKE_CURRENT_SOURCE_DIR}/tests/test_replay.sh
+         $<TARGET_FILE:itch-replay>)

@@ -38,3 +38,37 @@ build/itch-slice "$day" data/first-million.itch 1000000
 ```
 
 `itch-stats` prints JSON and replaces `results/stats.json` in the working directory. `itch-slice` fails if the input ends before the requested count.
+
+## Phase 2 · Baseline order book and replay
+
+**How I’d explain it.** I keep two views of the same resting orders. One `std::unordered_map` finds a live order by its day-wide reference. Each stock locate has a `std::map` per side with total shares and order count at each price. The last bid and first ask are the best prices. When an order reaches zero shares, I remove it and drop its price level if it was the last order there.
+
+**Updates.** Following [Nasdaq sections 1.3 and 1.4](https://www.nasdaqtrader.com/content/technicalsupport/specifications/dataproducts/NQTVITCHspecification.pdf), A and F add orders. E, C and X subtract shares at the resting price, even when C reports a different execution price. D removes all remaining shares. U replaces the reference, quantity and price while keeping the original side and locate. Replay compares the best bid and offer (BBO) once after the whole update, so a replacement produces at most one CSV row.
+
+**Time and validity.** The clock uses ITCH nanoseconds since Eastern midnight, including timestamps on skipped messages. `results/snapshots.csv` includes every known symbol in locate order at each hour reached from 04:00 through 20:00. An hour includes every update stamped exactly at that hour. EOF is separate, even at the same timestamp. Empty sides have zero price and size. A crossed book has both sides and a bid strictly above the ask.
+
+Missing or conflicting live references count as unresolved. A zero quantity or a reduction larger than the remaining shares increments the quantity error counter. Replay skips those updates, writes the counts and exits unsuccessfully if either count is nonzero.
+
+**Checks and timing.** The [tests](../results/tests.txt) compare every order, level and best quote with a vector scan after each random update. The [baseline](../results/first-million/replay_baseline.json) and [BBO export](../results/first-million/replay_with_bbo.json) runs use the first million messages only. Timing includes parsing, book updates and CSV writes through close. Peak memory is Linux process peak RSS in KiB, including resident pages of the mapped input.
+
+**Not done.** The full-day run and external reference comparison remain outstanding.
+
+### Full-day replay
+
+Use the build and tests above. Run from the repository root. The optional BBO log can be large. For both runs, export it first and save that timing separately.
+
+```bash
+set -euo pipefail
+day=data/12302019.NASDAQ_ITCH50
+if [[ ! -f "$day" ]]; then tools/fetch_data.sh; fi
+tools/machine_info.sh
+
+# Optional quote export
+build/itch-replay "$day" --bbo-csv results/bbo.csv
+mv results/replay_baseline.json results/replay_with_bbo.json
+
+# Baseline without per-change CSV output
+build/itch-replay "$day"
+```
+
+Each run replaces `results/snapshots.csv` and prints the same JSON it writes to `results/replay_baseline.json`.

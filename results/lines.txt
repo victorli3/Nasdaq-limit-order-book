@@ -1,14 +1,21 @@
-   37 CMakeLists.txt
+   48 CMakeLists.txt
+  123 src/book_baseline.cpp
+   78 src/book_baseline.hpp
    72 src/framing.hpp
    43 src/mapped_file.cpp
    24 src/mapped_file.hpp
-   67 src/messages.hpp
-   85 src/parse.hpp
+   76 src/messages.hpp
+   89 src/parse.hpp
+  193 apps/itch_replay.cpp
    58 apps/itch_slice.cpp
-  128 apps/itch_stats.cpp
+  125 apps/itch_stats.cpp
    96 bench/bench_parse.cpp
+   14 tests/check.hpp
+  115 tests/test_book.cpp
    76 tests/test_cli.sh
-  188 tests/test_parse.cpp
+  178 tests/test_parse.cpp
+  161 tests/test_random.cpp
+  138 tests/test_replay.sh
    32 tools/fetch_data.sh
    22 tools/machine_info.sh
-  928 total
+ 1761 total

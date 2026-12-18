@@ -1,2 +1,4 @@
 /data/
 /build*/
+/results/snapshots.csv
+/results/bbo.csv

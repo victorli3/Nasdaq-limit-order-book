@@ -2,10 +2,19 @@
 
 #include <array>
 #include <cstdint>
+#include <string>
 
 namespace itch {
 
 using Stock = std::array<char, 8>;
+
+inline std::string stock_symbol(const Stock& stock) {
+    std::string name(stock.begin(), stock.end());
+    while (!name.empty() && name.back() == ' ') {
+        name.pop_back();
+    }
+    return name;
+}
 
 struct Header {
     std::uint16_t stock_locate;

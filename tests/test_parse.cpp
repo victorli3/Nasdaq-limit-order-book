@@ -1,20 +1,10 @@
+#include "check.hpp"
 #include "parse.hpp"
 
-#include <cstdlib>
-#include <iostream>
 #include <string_view>
 #include <vector>
 
 namespace {
-
-void check(bool passed, const char* expression, int line) {
-    if (!passed) {
-        std::cerr << "line " << line << ": failed " << expression << '\n';
-        std::exit(1);
-    }
-}
-
-#define CHECK(expression) check((expression), #expression, __LINE__)
 
 using Buffer = std::vector<std::uint8_t>;
 

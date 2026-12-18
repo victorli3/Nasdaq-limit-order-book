@@ -60,6 +60,10 @@ Counts parse(Bytes bytes, Handler& handler) {
         // Stock locate is common to all ITCH headers, even on skipped messages.
         if (message.size() >= 11) {
             ++counts.by_locate[be16(p + 1)];
+            // Even a skipped system event can advance the replay past an hour.
+            if constexpr (requires { handler.on_timestamp(be48(p + 5)); }) {
+                handler.on_timestamp(be48(p + 5));
+            }
         }
 
         switch (p[0]) {

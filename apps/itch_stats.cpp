@@ -17,10 +17,7 @@ struct Stats {
     std::uint64_t max_ref = 0;
 
     void on_directory(const itch::StockDirectory& msg) {
-        std::string name(msg.stock.begin(), msg.stock.end());
-        while (!name.empty() && name.back() == ' ') {
-            name.pop_back();
-        }
+        const auto name = itch::stock_symbol(msg.stock);
         if (!name.empty() && msg.header.stock_locate != 0) {
             symbols[name] = msg.header.stock_locate;
         }
