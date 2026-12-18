@@ -1,0 +1,41 @@
+{
+  "total_messages": 1000000,
+  "message_counts": {
+    "A": 306983,
+    "D": 301038,
+    "E": 769,
+    "F": 43,
+    "H": 8897,
+    "L": 215036,
+    "P": 137,
+    "R": 8906,
+    "S": 2,
+    "U": 36310,
+    "X": 112982,
+    "Y": 8897
+  },
+  "symbol_count": 8906,
+  "max_order_reference": 907792,
+  "top_symbols": [
+    {"symbol": "UN", "messages": 35594},
+    {"symbol": "SAP", "messages": 31472},
+    {"symbol": "RIO", "messages": 28935},
+    {"symbol": "MT", "messages": 22309},
+    {"symbol": "BUD", "messages": 20923},
+    {"symbol": "PHG", "messages": 19003},
+    {"symbol": "PUK", "messages": 16782},
+    {"symbol": "DEO", "messages": 16732},
+    {"symbol": "NVS", "messages": 16532},
+    {"symbol": "FMS", "messages": 14645},
+    {"symbol": "ASML", "messages": 14355},
+    {"symbol": "ARGX", "messages": 13904},
+    {"symbol": "AZN", "messages": 13873},
+    {"symbol": "BBL", "messages": 13637},
+    {"symbol": "SNY", "messages": 12638},
+    {"symbol": "EQNR", "messages": 11883},
+    {"symbol": "GSK", "messages": 11685},
+    {"symbol": "BP", "messages": 10919},
+    {"symbol": "GOLD", "messages": 10875},
+    {"symbol": "NVO", "messages": 10459}
+  ]
+}

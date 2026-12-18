@@ -1,0 +1,14 @@
+   37 CMakeLists.txt
+   72 src/framing.hpp
+   43 src/mapped_file.cpp
+   24 src/mapped_file.hpp
+   67 src/messages.hpp
+   85 src/parse.hpp
+   58 apps/itch_slice.cpp
+  128 apps/itch_stats.cpp
+   96 bench/bench_parse.cpp
+   76 tests/test_cli.sh
+  188 tests/test_parse.cpp
+   32 tools/fetch_data.sh
+   22 tools/machine_info.sh
+  928 total
