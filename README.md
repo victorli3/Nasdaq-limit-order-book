@@ -1,6 +1,6 @@
 # Replaying the Nasdaq limit order book
 
-I started this passion project to find out what day-to-day work as a quant developer might look like. I built a C++20 program that replays Nasdaq TotalView-ITCH messages and reconstructs the displayed orders at every price for every stock. The part that hooked me was tracing a single change in the best bid or offer back to the order that caused it. Once I could check those changes against an independent implementation, I started experimenting with data structures and measuring the cost of passing updates between cores.
+I started this project to find out what day-to-day work as a quant developer might look like. I built a C++20 program that replays Nasdaq TotalView-ITCH messages and reconstructs the displayed orders at every price for every stock. The part that hooked me was tracing a single change in the best bid or offer back to the order that caused it. Once I could check those changes against an independent implementation, I started experimenting with data structures and measuring the cost of passing updates between cores.
 
 ## Internal latency from a file replay
 
