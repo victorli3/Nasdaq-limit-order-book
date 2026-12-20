@@ -1,0 +1,22 @@
+itch2parquet convert data/12302019.NASDAQ_ITCH50.gz data/reference --tables bbo --price-type fixed
+session date 2019-12-30 inferred from the filename (--date to override)
+bbo             124,767,189 rows    1828.0 MB  data/reference/bbo.parquet
+system_events             6 rows       0.0 MB  data/reference/system_events.parquet
+symbols               8,906 rows       0.1 MB  data/reference/symbols.parquet
+268,744,780 messages in 554.7s; missing_ref=0 crossed_books=0 last_event=C
+version 0.2.1
+source 12302019.NASDAQ_ITCH50.gz
+source_md5 23514ef98821448a3f8f4c5b4095f3f5
+tz America/New_York
+session_date 2019-12-30
+price_scale 10000
+price_type fixed
+stats {"messages": 268744780, "unknown": 0, "malformed": 0, "end_of_session": false, "last_event": "C", "pending_bytes": 0, "adds": 118631456, "executes": 5822741, "cancels": 2787676, "deletes": 114360997, "replaces": 21639067, "missing_ref": 0, "dup_ref": 0, "rejected": 0, "clamped": 0, "books": 8907, "live_orders": 0, "crossed_books": 0, "selected": null}
+event seq itch_ts_ns
+O 1 11072057543747
+S 241733 14400000198145
+Q 6696722 34200000075566
+M 265920782 57600000071785
+E 268693579 72000000019686
+C 268744780 72300000040070
+124767189 BBO rows with strictly increasing sequence numbers and nondecreasing timestamps

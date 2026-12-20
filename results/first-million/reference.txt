@@ -1,0 +1,20 @@
+itch2parquet convert data/first-million.itch ../work/p3/probe --tables bbo --price-type fixed --date 2019-12-30
+version 0.2.1
+session_date 2019-12-30
+tz America/New_York
+price_type fixed
+price_scale 10000
+symbols all
+Schema({'ts_event': Datetime(time_unit='ns', time_zone='UTC'), 'seq': UInt64, 'locate': UInt16, 'symbol': Categorical, 'bid_px': Int64, 'bid_sz': UInt32, 'bid_ct': UInt32, 'ask_px': Int64, 'ask_sz': UInt32, 'ask_ct': UInt32})
+symbol directory rows 8906
+BBO rows 325512
+locates with changes 868
+unique locate and timestamp pairs 325413
+BBO null cells 0
+utc_ns seq itch_ts_ns locate symbol bid_px bid_sz ask_px ask_sz
+1577696400000724386 241734 14400000724386 496 ARGX 1605800 2000 0 0
+1577696415000514918 248982 14415000514918 5301 MT 177100 1200 177300 2500
+1577696415000514918 248983 14415000514918 5301 MT 177100 1000 177300 2500
+All quote changes equal to replay True
+bid rows with zero size and nonzero price 0
+ask rows with zero size and nonzero price 0

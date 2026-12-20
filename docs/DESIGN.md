@@ -10,7 +10,7 @@
 
 **Measurement.** `bench_parse` maps once, warms up once and reports the median of five timed passes. A checksum consumes all decoded fields to keep the compiler from discarding work. The timer covers parsing, counting and checksum updates. It excludes mapping, checking the runs against each other and printing. The raw results in `results/first-million/` cover only the first million messages.
 
-**Not done.** Full-day statistics and timings have not been run. Order book reconstruction and comparison against a reference are outside this phase.
+**Not done in Phase 1.** The parser benchmark used only the prefix. Later phases cover order book reconstruction, full-day statistics and reference validation.
 
 ### Run from the repository root
 
@@ -51,7 +51,7 @@ Missing or conflicting live references count as unresolved. A zero quantity or a
 
 **Checks and timing.** The [tests](../results/tests.txt) compare every order, level and best quote with a vector scan after each random update. The [baseline](../results/first-million/replay_baseline.json) and [BBO export](../results/first-million/replay_with_bbo.json) runs use the first million messages only. Timing includes parsing, book updates and CSV writes through close. Peak memory is Linux process peak RSS in KiB, including resident pages of the mapped input.
 
-**Not done.** The full-day run and external reference comparison remain outstanding.
+**Not done in Phase 2.** Full-day validation follows in Phase 3. The baseline performance measurements here cover the prefix only.
 
 ### Full-day replay
 
@@ -72,3 +72,42 @@ build/itch-replay "$day"
 ```
 
 Each run replaces `results/snapshots.csv` and prints the same JSON it writes to `results/replay_baseline.json`.
+
+## Phase 3 · Independent BBO validation
+
+**Result.** The [full-day report](../results/validation.md) shows exact agreement on 5,792,624 quote changes for ten symbols. All 8,906 symbols matched at every hourly cutoff and EOF. No replay fix or timestamp grouping was needed.
+
+**How I’d explain it.** I fed the same session to our replay and the `itch2parquet` command. I paired quote changes by position within each symbol because a timestamp can identify several updates. The [first-million inspection](../results/first-million/reference.txt) shows two consecutive MT bids at the same nanosecond, with sizes of 1,200 and 1,000 shares. Both count.
+
+**Reference format.** The sample had 8,906 entries in `symbols.parquet` and only 868 locates in `bbo.parquet`. I used the whole directory. The reference stores UTC timestamps in nanoseconds, sequence numbers, integer prices at scale 10,000, sizes and order counts. Empty sides have zero price and size. The validator converts timestamps to nanoseconds since midnight in `America/New_York`, reads the price scale from metadata and rejects inexact conversions.
+
+**Session boundaries.** In the [full export](../results/reference.txt), itch-book 0.2.1 reported `end_of_session=false` despite the complete O, S, Q, M, E, C sequence. The archive MD5 matched, O was the first message, C was the final message and there were no pending bytes. I used C’s timestamp for EOF. For a partial slice without that event the validator uses the replay’s EOF timestamp.
+
+**Selection.** [Message counts](../results/stats.json) put AAPL fifth and MSFT seventh. I kept all five leaders. Before comparing their rows, I fixed the seed at 958, the first nonnegative seed for which Python’s `random.sample` drew MSFT among five names from the remaining alphabetized directory. The only condition on the draw was MSFT’s inclusion.
+
+**Checks.** I compare time, locate, symbol and both prices and sizes. The overall denominator sums the larger row count for each symbol. For snapshots, I keep each locate’s last change per hour, including changes exactly at the cutoff. A backward lookup carries quotes through quiet hours. Both sides start empty. The last partial interval supplies EOF. A full join by cutoff and locate catches missing snapshots even for empty books.
+
+**Convention.** The [single-book check](../results/locked_book.txt) varies only the ask. With a bid of 100 and an ask of 100, itch-book counts the locked book as crossed. Our counter requires a strictly higher bid. This difference affects the diagnostic counter only.
+
+**How the data fit.** The uncompressed day exceeded available disk space. A temporary reader fed complete messages in batches to the existing C++ parser, stats and replay handlers. Their state persisted across batches. I compressed the BBO CSV as it was written. On the million-message slice, [byte comparisons](../results/validation_checks.txt) confirmed that the BBO, snapshots and stats were identical to the regular executables’ output.
+
+**Not done.** This checks the best prices and sizes. It does not independently verify every resting order or deeper level. The streamed run provides no timing for the memory-mapped baseline.
+
+### Reproduce the full-day check
+
+Use the Release build above. Run from the repository root with a fresh reference directory. The validator accepts an optional second argument for the replay BBO CSV and returns a nonzero status on differences.
+
+```bash
+set -euo pipefail
+python3 -m venv data/venv
+source data/venv/bin/activate
+python -m pip install 'itch-book[cli]==0.2.1' 'polars==2.2.0'
+day=data/12302019.NASDAQ_ITCH50
+if [[ ! -f "$day" ]]; then tools/fetch_data.sh; fi
+build/itch-stats "$day"
+build/itch-replay "$day" --bbo-csv results/bbo.csv
+itch2parquet convert "$day" data/reference --tables bbo --price-type fixed
+python tools/validate.py data/reference
+```
+
+The reference can also read the original `.gz` archive directly. For a slice whose name lacks the session date, add `--date 2019-12-30` to the conversion command.

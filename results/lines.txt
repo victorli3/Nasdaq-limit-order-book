@@ -18,4 +18,5 @@
   138 tests/test_replay.sh
    32 tools/fetch_data.sh
    22 tools/machine_info.sh
- 1761 total
+  231 tools/validate.py
+ 1992 total

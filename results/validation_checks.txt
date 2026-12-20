@@ -1,0 +1,20 @@
+Full day with the C++ parser, stats and replay handlers in complete-message batches
+bytes 8251407909
+messages 268744780
+last_message_ns 72300000040070
+unresolved_order_references 0
+quantity_errors 0
+Each fixture check uses a separate scratch results directory.
+First million messages, transport check with cmp
+BBO CSV identical
+stats.json identical
+snapshots.csv identical
+First million messages, replay vs itch-book
+Mismatch counts are 0 for BBO changes and 0 for snapshots. See results/validation.md
+Hour boundaries in tests/test_replay.sh
+Mismatch counts are 0 for BBO changes and 0 for snapshots. See results/validation.md
+Deliberate errors in a scratch copy of the first million messages
+Mismatch counts are 3 for BBO changes and 1 for snapshots. See results/validation.md
+Correctly detected the single nanosecond error, changed MT size, dropped MSFT tail and missing AAPL snapshot.
+Full-day snapshot CSV and reference states sorted by snapshot and locate
+rows 160308 symbols 8906 times 18 identical True

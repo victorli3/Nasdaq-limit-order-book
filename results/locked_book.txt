@@ -1,0 +1,12 @@
+fixture ask99
+  "books_crossed_at_eof": 1,
+EOF,72000000000000,1,AA,100,10,99,5
+4 messages in 0.7s; missing_ref=0 crossed_books=1 last_event=C
+fixture ask100
+  "books_crossed_at_eof": 0,
+EOF,72000000000000,1,AA,100,10,100,5
+4 messages in 0.8s; missing_ref=0 crossed_books=1 last_event=C
+fixture ask101
+  "books_crossed_at_eof": 0,
+EOF,72000000000000,1,AA,100,10,101,5
+4 messages in 0.5s; missing_ref=0 crossed_books=0 last_event=C
