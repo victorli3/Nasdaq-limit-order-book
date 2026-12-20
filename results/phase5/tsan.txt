@@ -1,0 +1,25 @@
+Internal ctest changing into directory: /workspace/itch-lob/build
+UpdateCTestConfiguration  from :/workspace/itch-lob/build/DartConfiguration.tcl
+UpdateCTestConfiguration  from :/workspace/itch-lob/build/DartConfiguration.tcl
+Test project /workspace/itch-lob/build
+Constructing a list of tests
+Done constructing a list of tests
+Updating test list for fixtures
+Added 0 tests to meet fixture requirements
+Checking test dependency graph...
+Checking test dependency graph end
+test 8
+    Start 8: ring_tsan
+
+8: Test command: /workspace/itch-lob/build/test_ring_tsan
+8: Working Directory: /workspace/itch-lob/build
+8: Test timeout computed to be: 120
+8: 1000000 messages received in order with intact payloads
+1/1 Test #8: ring_tsan ........................   Passed    3.25 sec
+
+The following tests passed:
+	ring_tsan
+
+100% tests passed, 0 tests failed out of 1
+
+Total Test time (real) =   3.25 sec

@@ -3,6 +3,7 @@ set -euo pipefail
 
 replay=$1
 bench=$2
+pipeline=$3
 dir=$(mktemp -d "$PWD/test-replay.XXXXXXXX")
 trap 'rm -rf -- "$dir"' EXIT
 cd "$dir"
@@ -131,6 +132,16 @@ for book in baseline fast; do
         "results/phase4/${book}_hist.csv"
 done
 
+# Both transports must replay the same decoded updates on separate cores.
+"$pipeline" day > pipeline.csv
+awk -F, '
+    NR == 1 { next }
+    $3 == $4 || $5 != 1024 || $6 != 17 || $7 != 16 { exit 1 }
+    $8 > $9 || $9 > $10 || $10 > $11 { exit 1 }
+    { if ($2 != ++runs[$1]) exit 1 }
+    END { if (NR != 11 || runs["SPSC"] != 5 || runs["Mutex"] != 5) exit 1 }
+' pipeline.csv
+
 # An update after 20:00 belongs only in the final snapshot.
 cp day late
 { header 19 D 3 "$((twenty+1))"; be 8 8; } >> late
@@ -149,6 +160,8 @@ cmp changes.csv errors.csv
 cmp stdout results/replay_baseline.json
 grep -Fq '"unresolved_order_references": 1,' stdout
 grep -Fq '"quantity_errors": 1,' stdout
+if "$pipeline" day > stdout 2> stderr; then exit 1; fi
+grep -Fq "invalid input orders" stderr
 cp day backup
 if "$replay" day --bbo-csv day > stdout 2> stderr; then exit 1; fi
 if "$replay" day --bbo-csv results/snapshots.csv > stdout 2> stderr; then exit 1; fi

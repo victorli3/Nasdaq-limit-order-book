@@ -1,0 +1,20 @@
+Internal ctest changing into directory: /workspace/itch-lob/build-debug
+Test project /workspace/itch-lob/build-debug
+    Start 1: parser
+1/7 Test #1: parser ...........................   Passed    0.01 sec
+    Start 2: book
+2/7 Test #2: book .............................   Passed    0.02 sec
+    Start 3: random_book
+3/7 Test #3: random_book ......................   Passed   11.91 sec
+    Start 4: cli
+4/7 Test #4: cli ..............................   Passed    0.39 sec
+    Start 5: replay
+5/7 Test #5: replay ...........................   Passed    5.09 sec
+    Start 6: histogram
+6/7 Test #6: histogram ........................   Passed    0.01 sec
+    Start 7: ring
+7/7 Test #7: ring .............................   Passed    0.10 sec
+
+100% tests passed, 0 tests failed out of 7
+
+Total Test time (real) =  17.54 sec

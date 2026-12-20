@@ -1,4 +1,4 @@
-    54 CMakeLists.txt
+    76 CMakeLists.txt
    123 src/book_baseline.cpp
     78 src/book_baseline.hpp
    134 src/book_fast.cpp
@@ -9,12 +9,14 @@
     76 src/messages.hpp
     79 src/order_table.hpp
     89 src/parse.hpp
+    45 src/spsc_ring.hpp
    203 apps/itch_replay.cpp
     58 apps/itch_slice.cpp
    125 apps/itch_stats.cpp
     38 apps/replay_input.hpp
    194 bench/bench_book.cpp
     96 bench/bench_parse.cpp
+   229 bench/bench_pipeline.cpp
     40 bench/histogram.hpp
     67 bench/timing.hpp
     14 tests/check.hpp
@@ -23,10 +25,12 @@
     23 tests/test_histogram.cpp
    178 tests/test_parse.cpp
    165 tests/test_random.cpp
-   161 tests/test_replay.sh
+   174 tests/test_replay.sh
+    42 tests/test_ring.cpp
     49 tools/diff_books.sh
     32 tools/fetch_data.sh
     29 tools/machine_info.sh
    170 tools/plot.py
+    91 tools/run_all.sh
    231 tools/validate.py
-  2915 total
+  3357 total

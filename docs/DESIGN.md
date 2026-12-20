@@ -182,3 +182,17 @@ if [[ ! -f data/reference/bbo.parquet ]]; then
 fi
 python tools/validate.py data/reference
 ```
+
+## Phase 5 · Two-thread file replay
+
+**How I’d explain it.** The parser fills a slot, then publishes the new head. The book thread sees that head before it reads the slot. It copies the message, then advances the tail so the parser can reuse the space. Release and acquire enforce those two handoffs. Each counter has only one writer, so that thread can read its own counter with a relaxed load. Putting the counters on separate cache lines keeps a head write from invalidating the line holding the tail. Only the book thread changes the book.
+
+**Fair comparison.** Both queues hold [the same number of messages](../results/phase5/pipeline.csv), preserve order and yield on full or empty. Both threads are pinned to different physical cores as reported by Linux. Only the transport changes. A fast producer can build a backlog while a contended mutex can slow the producer down. That makes this a measurement of internal latency from a file replay, including waiting in the queue.
+
+**Timing and checks.** Both threads read the same steady clock. Timing begins immediately before the successful push and ends when the corresponding book callback returns. The producer sends an untimed end marker after the final message. A serial replay supplies the expected update count, peak and final depth for every symbol. Each trial checks these and the message sequence. After a warm-up for each queue, the order alternates across five measured pairs. The [summary](../results/phase5/summary.md) takes each column’s median independently. The [stress test](../results/phase5/tsan.txt) repeatedly wraps a small ring and checks both fields of every payload under ThreadSanitizer.
+
+**What I learned.** The ring had a lower p50 in every [pair of trials](../results/phase5/pipeline.csv). The p99 and p99.9 winners changed between runs, and the ring had the higher median maximum. These long waits include any pauses on the shared VM. The evidence for an improvement is strongest at the median.
+
+**Reproduction.** The [README](../README.md) commands regenerate the exports from the uncompressed day. For this run, disk space ruled out staging the uncompressed day alongside the full CSV. I ran `tools/run_all.sh data/12302019.NASDAQ_ITCH50.gz`. The script verifies the [archive, prefix, C++ sources and raw exports](../results/phase5/inputs.sha256) before reusing the [byte-checked Phase 4 outputs](../results/phase4/diff.txt). It reruns the full independent comparison and all pipeline measurements. A missing or changed input triggers a fresh export.
+
+**Not done.** The pipeline measurements cover the first ten million frames, including the open. Full-day validation covers the serial book. Replay runs as fast as the file and CPU allow, with no exchange pacing, network or matching engine.

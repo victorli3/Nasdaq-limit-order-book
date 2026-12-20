@@ -47,8 +47,30 @@ add_test(NAME random_book COMMAND test_random)
 add_test(NAME cli COMMAND ${CMAKE_CURRENT_SOURCE_DIR}/tests/test_cli.sh
          $<TARGET_FILE:itch-stats> $<TARGET_FILE:itch-slice> $<TARGET_FILE:bench_parse>)
 add_test(NAME replay COMMAND ${CMAKE_CURRENT_SOURCE_DIR}/tests/test_replay.sh
-         $<TARGET_FILE:itch-replay> $<TARGET_FILE:bench_book>)
+         $<TARGET_FILE:itch-replay> $<TARGET_FILE:bench_book> $<TARGET_FILE:bench_pipeline>)
+set_tests_properties(replay PROPERTIES TIMEOUT 120)
 
 add_executable(test_histogram tests/test_histogram.cpp)
 target_include_directories(test_histogram PRIVATE bench)
 add_test(NAME histogram COMMAND test_histogram)
+
+find_package(Threads REQUIRED)
+add_executable(test_ring tests/test_ring.cpp)
+target_include_directories(test_ring PRIVATE src)
+target_link_libraries(test_ring PRIVATE Threads::Threads)
+add_test(NAME ring COMMAND test_ring)
+set_tests_properties(ring PROPERTIES TIMEOUT 60)
+
+# TSan cannot be combined with the Debug build's AddressSanitizer.
+if(CMAKE_BUILD_TYPE STREQUAL "Release")
+    add_executable(test_ring_tsan tests/test_ring.cpp)
+    target_include_directories(test_ring_tsan PRIVATE src)
+    target_link_libraries(test_ring_tsan PRIVATE Threads::Threads)
+    target_compile_options(test_ring_tsan PRIVATE -O1 -g -fsanitize=thread -fno-pie)
+    target_link_options(test_ring_tsan PRIVATE -fsanitize=thread -no-pie)
+    add_test(NAME ring_tsan COMMAND test_ring_tsan)
+    set_tests_properties(ring_tsan PROPERTIES TIMEOUT 120)
+endif()
+
+add_executable(bench_pipeline bench/bench_pipeline.cpp)
+target_link_libraries(bench_pipeline PRIVATE itch Threads::Threads)

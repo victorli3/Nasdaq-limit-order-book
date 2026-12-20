@@ -5,7 +5,7 @@ Core(s) per socket:                      3
 Socket(s):                               1
 MemTotal:       10207456 kB
 Linux 6.18.64 x86_64
-Benchmark CPU list: 2
+Benchmark CPU list: 0-2
 CPU quota and period (us): 200000 100000
 Cgroup memory limit (bytes): 8589934592
 c++ (Debian 14.2.0-19) 14.2.0
