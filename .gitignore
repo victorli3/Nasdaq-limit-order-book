@@ -2,3 +2,4 @@
 /build*/
 /results/snapshots.csv
 /results/bbo.csv
+/results/.diff.*/

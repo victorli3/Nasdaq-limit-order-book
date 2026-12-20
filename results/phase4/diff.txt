@@ -1,0 +1,32 @@
+The fast-bbo named pipe let cmp read the output concurrently.
+tools/diff_books.sh data/12302019.NASDAQ_ITCH50.gz ../work/p4/fast-bbo
+zstd -qdc data/bbo.csv.zst | cmp - ../work/p4/fast-bbo
+
+BBO CSV and snapshots are byte-identical.
+base (concurrent replay including CSV and pipe waits)
+{
+  "total_messages": 268744780,
+  "messages_per_second": 279153,
+  "unresolved_order_references": 0,
+  "quantity_errors": 0,
+  "books_crossed_at_eof": 0,
+  "peak_live_orders": 1924078,
+  "peak_memory_kib": 171424
+}
+fast (concurrent replay including CSV and pipe waits)
+{
+  "total_messages": 268744780,
+  "messages_per_second": 279250,
+  "unresolved_order_references": 0,
+  "quantity_errors": 0,
+  "books_crossed_at_eof": 0,
+  "peak_live_orders": 1924078,
+  "peak_memory_kib": 140280
+}
+cmp passed for the fast BBO stream and the decompressed Phase 3 BBO CSV.
+cmp passed for the fast snapshots and Phase 3 snapshots.
+40796bfe8944718aba3630e859187bcf94c02039ab1ddd2600896f7c83353451  results/snapshots.csv
+
+python tools/validate.py data/reference data/bbo.csv.zst
+Mismatch counts are 0 for BBO changes and 0 for snapshots. See results/validation.md
+cmp passed for results/validation.md and the saved Phase 3 report.

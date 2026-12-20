@@ -47,7 +47,7 @@ add_test(NAME random_book COMMAND test_random)
 add_test(NAME cli COMMAND ${CMAKE_CURRENT_SOURCE_DIR}/tests/test_cli.sh
          $<TARGET_FILE:itch-stats> $<TARGET_FILE:itch-slice> $<TARGET_FILE:bench_parse>)
 add_test(NAME replay COMMAND ${CMAKE_CURRENT_SOURCE_DIR}/tests/test_replay.sh
-         $<TARGET_FILE:itch-replay>)
+         $<TARGET_FILE:itch-replay> $<TARGET_FILE:bench_book>)
 
 add_executable(test_histogram tests/test_histogram.cpp)
 target_include_directories(test_histogram PRIVATE bench)

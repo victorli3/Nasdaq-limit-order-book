@@ -1,12 +1,14 @@
 #include "book_baseline.hpp"
+#include "book_fast.hpp"
 #include "mapped_file.hpp"
-#include "parse.hpp"
+#include "replay_input.hpp"
 
 #include <algorithm>
 #include <chrono>
 #include <filesystem>
 #include <fstream>
 #include <iostream>
+#include <optional>
 #include <sstream>
 #include <string_view>
 #include <sys/resource.h>
@@ -16,7 +18,6 @@ namespace {
 
 namespace fs = std::filesystem;
 const fs::path snapshots_path = "results/snapshots.csv";
-const fs::path report_path = "results/replay_baseline.json";
 constexpr std::uint64_t hour_ns = 3'600'000'000'000;
 constexpr std::string_view csv_header = "itch_ts_ns,locate,symbol,bid_px,bid_sz,ask_px,ask_sz\n";
 
@@ -36,8 +37,9 @@ void write_bbo(std::ostream& out, std::uint64_t time, std::size_t locate,
         << quote.ask_px << ',' << quote.ask_sz << '\n';
 }
 
+template<class Book>
 struct Replay {
-    itch::BookBaseline book;
+    Book book;
     std::ofstream snapshots = output_file(snapshots_path);
     std::ofstream changes;
     std::vector<itch::Bbo> previous;
@@ -117,7 +119,7 @@ long peak_memory_kib() {
     return usage.ru_maxrss;
 }
 
-std::string report(const itch::BookBaseline& book, std::uint64_t messages, double seconds) {
+std::string report(const auto& book, std::uint64_t messages, double seconds) {
     const auto& stocks = book.stocks();
     const auto crossed = std::count_if(stocks.begin(), stocks.end(), [](const auto& stock) {
         const auto q = stock.bbo();
@@ -135,7 +137,7 @@ std::string report(const itch::BookBaseline& book, std::uint64_t messages, doubl
     return out.str();
 }
 
-void check_paths(const fs::path& input, const fs::path& bbo) {
+void check_paths(const fs::path& input, const fs::path& bbo, const fs::path& report_path) {
     // Truncating the mapped input via an output path can cause SIGBUS.
     std::vector<fs::path> paths{input, snapshots_path, report_path};
     if (!bbo.empty()) {
@@ -153,24 +155,27 @@ void check_paths(const fs::path& input, const fs::path& bbo) {
     }
 }
 
-int run(const fs::path& input, const fs::path& bbo) {
-    const itch::MappedFile file(input.c_str());
+template<class Book>
+int run(const fs::path& input, const fs::path& bbo, const fs::path& report_path) {
+    std::optional<itch::MappedFile> file;
+    if (input != "-") file.emplace(input.c_str());
     fs::create_directories("results");
-    check_paths(input, bbo);
-    Replay replay(bbo);
+    check_paths(input, bbo, report_path);
+    Replay<Book> replay(bbo);
     using Clock = std::chrono::steady_clock;
     const auto start = Clock::now();
-    const auto counts = itch::parse(file.bytes(), replay);
+    const auto messages = file ? itch::total_messages(itch::parse(file->bytes(), replay))
+                               : itch::replay_stdin(replay);
     replay.finish();
     const std::chrono::duration<double> elapsed = Clock::now() - start;
 
-    const auto json = report(replay.book, itch::total_messages(counts), elapsed.count());
+    const auto json = report(replay.book, messages, elapsed.count());
     auto output = output_file(report_path);
     output << json;
     output.close();
     std::cout << json;
     if (replay.book.unresolved_order_references() || replay.book.quantity_errors()) {
-        std::cerr << "itch-replay: invalid order updates, see results/replay_baseline.json\n";
+        std::cerr << "itch-replay: invalid order updates, see " << report_path << '\n';
         return 1;
     }
     return 0;
@@ -179,13 +184,18 @@ int run(const fs::path& input, const fs::path& bbo) {
 } // namespace
 
 int main(int argc, char** argv) {
-    const bool with_bbo = argc == 4 && std::string_view(argv[2]) == "--bbo-csv" && *argv[3];
-    if (argc != 2 && !with_bbo) {
-        std::cerr << "usage: itch-replay <file> [--bbo-csv PATH]\n";
+    const bool fast = argc > 1 && std::string_view(argv[1]) == "--fast";
+    const int file = fast ? 2 : 1;
+    const bool with_bbo = argc == file + 3 && std::string_view(argv[file + 1]) == "--bbo-csv"
+                          && *argv[file + 2];
+    if (argc != file + 1 && !with_bbo) {
+        std::cerr << "usage: itch-replay [--fast] <file|-> [--bbo-csv PATH]\n";
         return 1;
     }
     try {
-        return run(argv[1], with_bbo ? argv[3] : "");
+        const auto bbo = with_bbo ? argv[file + 2] : "";
+        if (fast) return run<itch::BookFast>(argv[file], bbo, "results/replay_fast.json");
+        return run<itch::BookBaseline>(argv[file], bbo, "results/replay_baseline.json");
     } catch (const std::exception& error) {
         std::cerr << "itch-replay: " << error.what() << '\n';
         return 1;

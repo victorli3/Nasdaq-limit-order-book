@@ -114,6 +114,71 @@ The reference can also read the original `.gz` archive directly. For a slice who
 
 ## Phase 4 · Measuring and speeding up the book
 
-**Profile before changes.** I pinned the unchanged Release replay from Phase 3 to CPU 2 and used the first ten million messages, including the market open. The host denied [perf stat](../results/phase4/perf-stat.txt) and [perf record](../results/phase4/perf-record.txt), even for user-space events. [GNU gprofng clock sampling](../results/phase4/gprofng.txt) placed `BookBaseline::insert` and `subtract` first and second in both profiles. Order deletion and hash-table insertion also appeared near the top. The samples are sparse. They point to order and level maintenance, but they cannot establish a cache-miss rate.
+**Profile before changes.** I pinned the unchanged Release replay from Phase 3 to CPU 2 and used the first ten million messages, including the market open. The host blocked event counters and [perf record](../results/phase4/perf-record.txt), even for user-space events. A later [perf stat](../results/phase4/perf-stat.txt) run on the same source revision captured elapsed, user and system time only. [GNU gprofng clock sampling](../results/phase4/gprofng.txt) placed `BookBaseline::insert` and `subtract` first and second in both profiles. Order deletion and hash-table insertion also appeared near the top. The samples are sparse. They point to order and level maintenance, but they cannot establish a cache-miss rate.
 
 **First change.** The day’s [maximum reference](../results/stats.json) was 308,631,072 and the [peak live count](../results/phase4/peak.txt) was 1,924,078. A direct index would reserve an entry for every reference through the maximum. Instead, a single preallocated vector holds both keys and orders. The table rounds twice the peak up to a power of two and caps occupancy at half. An index locates an order. On deletion, moving entries back along their probe paths keeps later orders findable. The first measurement kept both price maps.
+
+**How I’d explain the second change.** I replaced the two price trees per symbol with sorted vectors. Bids ascend and asks descend, so the best price on each side is at the back. An update at that price touches the last element directly. For a deeper level I use binary search. Inserting or erasing there can shift other levels. The order table never grows during replay. Creating a price level can still grow a level vector.
+
+**Measurement.** I used the same [mapped prefix](../results/phase4/fixture.sha256) on one logical CPU. After one warm-up for each path, I ran five passes of each with a fresh book per pass. The throughput pass counts all frames. The latency pass times only R, A, F, E, C, X, D and U, after their fields have been decoded. It brackets each update with RDTSCP and LFENCE, converts ticks using a startup calibration against the steady clock and retains the timer cost. The empty region is measured separately.
+
+Quantiles use the lower edge of the nearest-rank bucket. Durations through 63 ns are exact to the truncated nanosecond, followed by 32 buckets per doubling. The [benchmark report](../results/benchmarks.md) gives medians across passes, individual run rates, per-type maxima and a [pooled distribution](latency.png). Scheduling pauses count. The peak and the full-day comparison are separate from the timed passes.
+
+**Controlled comparison.** The VM restarted between the [initial measurements](../results/phase4/initial/). I kept those readings and ran all three versions consecutively on CPU 2 after the correctness check. The table uses this second set exclusively. Timing covered the first ten million messages. Each throughput pass read the entire prefix, and each latency pass measured 8,664,851 decoded updates.
+
+| Change | p50 ns | p99 ns | p99.9 ns | Messages/s |
+|---|---:|---:|---:|---:|
+| [BookBaseline](../results/phase4/baseline.txt) | 200 | 3,136 | 36,864 | 1,582,102 |
+| [Indexed order table, price maps](../results/phase4/orders.txt) | 344 | 2,496 | 21,504 | 2,221,501 |
+| [BookFast with sorted price vectors](../results/phase4/fast.txt) | 328 | 1,184 | 20,480 | 3,414,424 |
+
+I kept both changes for the throughput and p99 gains. The order table made the median update slower. Price vectors recovered some of that loss, but p50 stayed above baseline. The p99.9 effect of vectors alone changed direction between runs, so I would not claim a repeatable gain there. The empty-region median was 20 ns for each version. I stopped after the two storage changes.
+
+**Correctness.** [Both builds passed the tests](../results/phase4/tests.txt), including randomized comparisons with the vector book. For the [full day](../results/phase4/diff.txt) I decompressed the archive into each replay in complete-frame batches, preserving the book between batches. `tools/diff_books.sh` compared both BBO streams and both snapshot files byte for byte. I also compared the fast stream against the decompressed Phase 3 CSV. That let me reuse its identical compressed copy with the new snapshots for [independent validation](../results/validation.md). The concurrent replays include decompression, output and pipe waits. Their rates measure the comparison pipeline.
+
+**Not done.** The uncompressed day exceeded available disk space, so I could not run full-day mapped benchmarks. Hardware counters and perf call stacks remain unavailable on this host. The following commands cover both on a machine with enough space and the required permissions.
+
+### Reproduce the benchmark and full-day checks
+
+Use the Release and sanitizer builds above, with an allowed logical CPU on Linux x86-64. Use the Phase 3 Python environment and install Matplotlib. The timing input must be uncompressed. Set `sample=$day` instead of creating the slice to time the full session. Each invocation replaces its book’s local results.
+
+```bash
+set -euo pipefail
+cpu=2
+day=data/12302019.NASDAQ_ITCH50
+if [[ ! -f "$day" ]]; then tools/fetch_data.sh; fi
+sample=data/first-ten-million.itch
+build/itch-slice "$day" "$sample" 10000000
+sha256sum -c results/phase4/fixture.sha256
+taskset -c "$cpu" tools/machine_info.sh
+mkdir -p results/phase4
+for book in baseline fast; do
+    taskset -c "$cpu" build/bench_book "$sample" "$book" | tee "results/phase4/$book.txt"
+done
+python -m pip install matplotlib
+python tools/plot.py
+```
+
+The intermediate source is commit `741b833`. Build that revision separately and use its `bench_book` with `fast` and the same input. Run it in a separate working directory to preserve the final measurements.
+
+On a host with performance counters enabled, run the following commands from the repository root. These profile the baseline without quote export.
+
+```bash
+taskset -c "$cpu" perf stat -o results/phase4/local-stat.txt \
+    -e cycles:u,instructions:u,branches:u,branch-misses:u,cache-misses:u \
+    -- build/itch-replay "$sample"
+taskset -c "$cpu" perf record -F 199 -e cpu-clock:u -o build/perf.data \
+    -- build/itch-replay "$sample"
+perf report --stdio -i build/perf.data > results/phase4/local-record.txt
+```
+
+For correctness, allow space for one uncompressed BBO CSV. The comparison streams both books into `cmp` and retains the fast CSV and snapshots. The reference directory must cover the same session. Reuse the Phase 3 export or run the converter once in a fresh directory.
+
+```bash
+build/itch-stats "$day"
+tools/diff_books.sh "$day"
+if [[ ! -f data/reference/bbo.parquet ]]; then
+    itch2parquet convert "$day" data/reference --tables bbo --price-type fixed
+fi
+python tools/validate.py data/reference
+```

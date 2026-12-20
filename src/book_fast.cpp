@@ -5,7 +5,30 @@
 
 namespace itch {
 
-StockBook& BookFast::stock(std::uint16_t locate) {
+Bbo FastStock::bbo() const {
+    Bbo result;
+    if (!bids.empty()) {
+        result.bid_px = bids.back().first;
+        result.bid_sz = bids.back().second.shares;
+    }
+    if (!asks.empty()) {
+        result.ask_px = asks.back().first;
+        result.ask_sz = asks.back().second.shares;
+    }
+    return result;
+}
+
+// Both sides put the best price at the back. Search only for deeper levels.
+static auto position(FastStock::Levels& levels, char side, std::uint32_t price) {
+    const auto before = [side](const auto& level, std::uint32_t key) {
+        return side == 'B' ? level.first < key : level.first > key;
+    };
+    if (levels.empty() || before(levels.back(), price)) return levels.end();
+    if (levels.back().first == price) return levels.end() - 1;
+    return std::lower_bound(levels.begin(), levels.end(), price, before);
+}
+
+FastStock& BookFast::stock(std::uint16_t locate) {
     if (locate == 0) {
         throw std::runtime_error("stock locate zero is reserved for market-wide messages");
     }
@@ -43,9 +66,12 @@ std::uint16_t BookFast::insert(std::uint64_t ref, Order order) {
     }
     auto& book = stocks_[order.locate];
     auto& levels = order.side == 'B' ? book.bids : book.asks;
-    auto& level = levels[order.price];
-    level.shares += order.shares;
-    ++level.order_count;
+    auto level = position(levels, order.side, order.price);
+    if (level == levels.end() || level->first != order.price) {
+        level = levels.emplace(level, order.price, Level{});
+    }
+    level->second.shares += order.shares;
+    ++level->second.order_count;
     peak_live_orders_ = std::max(peak_live_orders_, orders_.size());
     return order.locate;
 }
@@ -68,7 +94,7 @@ std::uint16_t BookFast::subtract(std::size_t index, std::uint32_t shares) {
     const auto locate = order.locate;
     auto& book = stocks_[locate];
     auto& levels = order.side == 'B' ? book.bids : book.asks;
-    const auto level = levels.find(order.price);
+    const auto level = position(levels, order.side, order.price);
     level->second.shares -= shares;
     order.shares -= shares;
     if (order.shares == 0) {

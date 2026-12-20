@@ -7,3 +7,28 @@ No permission to enable task-clock event.
 perf stat -e task-clock:u,cycles:u,instructions:u,branches:u,branch-misses:u,cache-misses:u -- taskset -c 2 build/itch-replay data/first-ten-million.itch
 Error:
 No permission to enable task-clock:u event.
+
+Phase 3 Release binary rebuilt from 26c6ae7. Process clocks only.
+perf stat -e duration_time,user_time,system_time -- taskset -c 2 build/itch-replay /workspace/itch-lob/data/first-ten-million.itch
+
+ Performance counter stats for 'taskset -c 2 build/itch-replay /workspace/itch-lob/data/first-ten-million.itch':
+
+        8414949641 ns   duration_time
+        7911162000 ns   user_time
+         328435000 ns   system_time
+
+       8.413071946 seconds time elapsed
+
+       7.911162000 seconds user
+       0.328435000 seconds sys
+
+
+{
+  "total_messages": 10000000,
+  "messages_per_second": 1268367,
+  "unresolved_order_references": 0,
+  "quantity_errors": 0,
+  "books_crossed_at_eof": 6,
+  "peak_live_orders": 1636266,
+  "peak_memory_kib": 478452
+}

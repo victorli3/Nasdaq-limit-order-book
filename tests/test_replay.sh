@@ -2,6 +2,7 @@
 set -euo pipefail
 
 replay=$1
+bench=$2
 dir=$(mktemp -d "$PWD/test-replay.XXXXXXXX")
 trap 'rm -rf -- "$dir"' EXIT
 cd "$dir"
@@ -107,6 +108,28 @@ diff -u expected.csv changes.csv
 diff -u snapshots.csv results/snapshots.csv
 "$replay" day > stdout
 diff -u snapshots.csv results/snapshots.csv
+
+# Both replay inputs and the fast book must preserve file order and hour boundaries.
+"$replay" --fast day --bbo-csv fast.csv > stdout
+cmp stdout results/replay_fast.json
+cmp changes.csv fast.csv
+cmp snapshots.csv results/snapshots.csv
+"$replay" --fast - --bbo-csv fast.csv < day > stdout
+cmp changes.csv fast.csv
+cmp snapshots.csv results/snapshots.csv
+if head -c -1 day | "$replay" - > stdout 2> stderr; then exit 1; fi
+grep -Fq 'truncated' stderr
+
+# Count R through U, excluding the system event from the latency histogram.
+for book in baseline fast; do
+    "$bench" day "$book" > timing
+    grep -Fxq 'messages 17' timing
+    grep -Eq '^median,all,16,' timing
+    grep -Eq '^median,empty,100000,' timing
+    awk -F, '$2=="all" && $1!="median" { n++ } END { exit n!=5 }' "results/phase4/$book.csv"
+    awk -F, 'NR>1 { n[$1]+=$3 } END { for (i=1;i<=5;i++) if (n[i]!=16) exit 1 }' \
+        "results/phase4/${book}_hist.csv"
+done
 
 # An update after 20:00 belongs only in the final snapshot.
 cp day late
