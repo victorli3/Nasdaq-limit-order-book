@@ -1,0 +1,9 @@
+perf version 6.12.117
+perf stat -- taskset -c 2 build/itch-replay data/first-ten-million.itch
+Error:
+No permission to enable task-clock event.
+
+
+perf stat -e task-clock:u,cycles:u,instructions:u,branches:u,branch-misses:u,cache-misses:u -- taskset -c 2 build/itch-replay data/first-ten-million.itch
+Error:
+No permission to enable task-clock:u event.

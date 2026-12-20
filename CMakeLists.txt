@@ -19,7 +19,7 @@ else()
     message(FATAL_ERROR "Choose Release or Debug")
 endif()
 
-add_library(itch src/mapped_file.cpp src/book_baseline.cpp)
+add_library(itch src/mapped_file.cpp src/book_baseline.cpp src/book_fast.cpp)
 target_include_directories(itch PUBLIC src)
 
 add_executable(itch-stats apps/itch_stats.cpp)
@@ -30,6 +30,8 @@ add_executable(itch-replay apps/itch_replay.cpp)
 target_link_libraries(itch-replay PRIVATE itch)
 add_executable(bench_parse bench/bench_parse.cpp)
 target_link_libraries(bench_parse PRIVATE itch)
+add_executable(bench_book bench/bench_book.cpp)
+target_link_libraries(bench_book PRIVATE itch)
 
 enable_testing()
 add_executable(test_parse tests/test_parse.cpp)
@@ -46,3 +48,7 @@ add_test(NAME cli COMMAND ${CMAKE_CURRENT_SOURCE_DIR}/tests/test_cli.sh
          $<TARGET_FILE:itch-stats> $<TARGET_FILE:itch-slice> $<TARGET_FILE:bench_parse>)
 add_test(NAME replay COMMAND ${CMAKE_CURRENT_SOURCE_DIR}/tests/test_replay.sh
          $<TARGET_FILE:itch-replay>)
+
+add_executable(test_histogram tests/test_histogram.cpp)
+target_include_directories(test_histogram PRIVATE bench)
+add_test(NAME histogram COMMAND test_histogram)

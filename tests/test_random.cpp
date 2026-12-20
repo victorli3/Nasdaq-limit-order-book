@@ -1,8 +1,10 @@
 #include "book_baseline.hpp"
+#include "book_fast.hpp"
 #include "check.hpp"
 
 #include <algorithm>
 #include <random>
+#include <utility>
 #include <vector>
 
 namespace {
@@ -56,14 +58,15 @@ struct NaiveBook {
     }
 };
 
+template<class Book>
 struct Sequence {
     std::mt19937 rng;
-    itch::BookBaseline book;
+    Book book;
     NaiveBook naive;
     std::size_t peak = 0;
     std::uint64_t next_ref = 1ULL << 40;
 
-    explicit Sequence(unsigned seed) : rng(seed) {}
+    Sequence(unsigned seed, Book b) : rng(seed), book(std::move(b)) {}
 
     std::uint32_t draw(std::uint32_t n) {
         return std::uniform_int_distribution<std::uint32_t>(0, n - 1)(rng);
@@ -155,7 +158,8 @@ int main() {
     constexpr unsigned sequences = 3000;
     constexpr unsigned steps = 100;
     for (unsigned seed = 0; seed < sequences; ++seed) {
-        Sequence(seed).run(steps);
+        Sequence(seed, itch::BookBaseline{}).run(steps);
+        Sequence(seed, itch::BookFast{steps}).run(steps);
     }
-    std::cout << sequences << " sequences, " << sequences * steps << " updates checked\n";
+    std::cout << sequences << " sequences, " << sequences * steps << " updates checked per book\n";
 }

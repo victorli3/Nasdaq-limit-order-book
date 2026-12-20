@@ -1,0 +1,7 @@
+BookBaseline, 12302019.NASDAQ_ITCH50
+bytes 8251407909
+messages 268744780
+peak_live_orders 1924078
+live_at_eof 0
+unresolved_order_references 0
+quantity_errors 0

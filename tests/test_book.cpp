@@ -1,4 +1,5 @@
 #include "book_baseline.hpp"
+#include "book_fast.hpp"
 #include "check.hpp"
 
 #include <limits>
@@ -83,8 +84,7 @@ void wide_totals() {
     CHECK(book.stocks()[1].bids.at(10) == Level{1, 1});
 }
 
-void bad_updates_leave_orders_intact() {
-    BookBaseline book;
+void bad_updates_leave_orders_intact(auto book) {
     book.on_add({a, 1, 'B', 50, alpha, 100});
     book.on_add({b, 2, 'S', 20, beta, 110});
     book.on_execute({a, 99, 1, 1});
@@ -105,11 +105,35 @@ void bad_updates_leave_orders_intact() {
     CHECK(book.stocks()[3].bbo() == Bbo{0, 0, 110, 20});
 }
 
+void collisions() {
+    BookFast book(4);
+    // In an eight-slot table these three keys all start in the last slot.
+    for (auto ref : {8, 21, 29}) book.on_add({a, std::uint64_t(ref), 'B', 10, alpha, 100});
+    book.on_delete({a, 8});
+    CHECK(book.orders().contains(21) && book.orders().contains(29));
+    book.on_replace({a, 21, 0, 30, 99});
+    CHECK(book.orders().contains(0) && book.orders().contains(29));
+    book.on_add({a, 1ULL << 40, 'S', 4, alpha, 104});
+    book.on_add({a, 1, 'S', 5, alpha, 104});
+    bool full = false;
+    try {
+        book.on_add({a, 2, 'S', 7, alpha, 104});
+    } catch (const std::length_error&) {
+        full = true;
+    }
+    CHECK(full && book.orders().size() == 4);
+    CHECK(book.stocks()[1].bbo() == Bbo{100, 10, 104, 9});
+    book.on_delete({a, 29});
+    CHECK(book.stocks()[1].bbo() == Bbo{99, 30, 104, 9});
+}
+
 } // namespace
 
 int main() {
     lifecycle();
     replacements();
     wide_totals();
-    bad_updates_leave_orders_intact();
+    bad_updates_leave_orders_intact(BookBaseline{});
+    bad_updates_leave_orders_intact(BookFast{8});
+    collisions();
 }

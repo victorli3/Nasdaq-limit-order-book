@@ -1,0 +1,81 @@
+GNU gprofng binutils version 2.44
+taskset -c 2 gprofng collect app -p 1 -o baseline.er build/itch-replay data/first-ten-million.itch
+Creating experiment directory baseline.er (Process ID: 3542) ...
+{
+  "total_messages": 10000000,
+  "messages_per_second": 1184679,
+  "unresolved_order_references": 0,
+  "quantity_errors": 0,
+  "books_crossed_at_eof": 6,
+  "peak_live_orders": 1636266,
+  "peak_memory_kib": 488160
+}
+gprofng display text -limit 25 -functions baseline.er
+Functions sorted by metric: Exclusive Total CPU Time
+
+Excl. Total   Incl. Total    Name
+CPU           CPU
+ sec.      %   sec.      %
+0.086 100.00  0.086 100.00   <Total>
+0.024  27.91  0.042  48.84   itch::BookBaseline::insert(unsigned long, itch::Order)
+0.017  19.77  0.018  20.93   itch::BookBaseline::subtract(std::__detail::_Node_iterator<std::pair<unsigned long const, itch::Order>, false, false>, unsigned int)
+0.008   9.30  0.008   9.30   <static>@0x9fc63 (<libc.so.6>)
+0.008   9.30  0.008   9.30   itch::BookBaseline::on_delete(itch::OrderDelete const&)
+0.006   6.98  0.008   9.30   std::_Hashtable<unsigned long, std::pair<unsigned long const, itch::Order>, std::allocator<std::pair<unsigned long const, itch::Order> >, std::__detail::_Select1st, std::equal_to<unsigned long>, std::hash<unsigned long>, std::__detail::_Mod_range_hashing, std::__detail::_Default_ranged_hash, std::__detail::_Prime_rehash_policy, std::__detail::_Hashtable_traits<false, false, true> >::_M_insert_unique_node(unsigned long, unsigned long, std::__detail::_Hash_node<std::pair<unsigned long const, itch::Order>, false>*, unsigned long)
+0.004   4.65  0.005   5.81   std::_Hashtable<unsigned long, std::pair<unsigned long const, itch::Order>, std::allocator<std::pair<unsigned long const, itch::Order> >, std::__detail::_Select1st, std::equal_to<unsigned long>, std::hash<unsigned long>, std::__detail::_Mod_range_hashing, std::__detail::_Default_ranged_hash, std::__detail::_Prime_rehash_policy, std::__detail::_Hashtable_traits<false, false, true> >::~_Hashtable()
+0.003   3.49  0.086 100.00   (anonymous namespace)::run(std::filesystem::__cxx11::path const&, std::filesystem::__cxx11::path const&)
+0.003   3.49  0.044  51.16   itch::BookBaseline::on_add(itch::AddOrder const&)
+0.003   3.49  0.009  10.47   itch::BookBaseline::on_replace(itch::OrderReplace const&)
+0.002   2.33  0.002   2.33   <static>@0x161e67 (<libc.so.6>)
+0.002   2.33  0.002   2.33   free
+0.001   1.16  0.001   1.16   (anonymous namespace)::Replay::hours_before(unsigned long)
+0.001   1.16  0.001   1.16   itch::BookBaseline::reduce(unsigned long, unsigned int)
+0.001   1.16  0.002   2.33   std::_Rb_tree<unsigned int, std::pair<unsigned int const, itch::Level>, std::_Select1st<std::pair<unsigned int const, itch::Level> >, std::less<unsigned int>, std::allocator<std::pair<unsigned int const, itch::Level> > >::_M_erase(std::_Rb_tree_node<std::pair<unsigned int const, itch::Level> >*) [clone .isra.0]
+0.001   1.16  0.001   1.16   std::_Rb_tree_decrement(std::_Rb_tree_node_base*)
+0.001   1.16  0.001   1.16   std::_Rb_tree_insert_and_rebalance(bool, std::_Rb_tree_node_base*, std::_Rb_tree_node_base*, std::_Rb_tree_node_base&)
+0.001   1.16  0.001   1.16   std::_Rb_tree_rebalance_for_erase(std::_Rb_tree_node_base*, std::_Rb_tree_node_base&)
+0.      0.    0.002   2.33   (anonymous namespace)::Replay::~Replay()
+0.      0.    0.007   8.14   <static>@0x29c21 (<libc.so.6>)
+0.      0.    0.007   8.14   main
+0.      0.    0.008   9.30   malloc
+0.      0.    0.008   9.30   operator new(unsigned long)
+0.      0.    0.002   2.33   std::vector<itch::StockBook, std::allocator<itch::StockBook> >::~vector()
+
+taskset -c 2 gprofng collect app -p 0.1 -o hi.er build/itch-replay data/first-ten-million.itch
+Minimum supported sampling interval 0.5 ms used.
+Creating experiment directory hi.er (Process ID: 3556) ...
+{
+  "total_messages": 10000000,
+  "messages_per_second": 1044787,
+  "unresolved_order_references": 0,
+  "quantity_errors": 0,
+  "books_crossed_at_eof": 6,
+  "peak_live_orders": 1636266,
+  "peak_memory_kib": 488140
+}
+gprofng display text -limit 20 -functions hi.er
+Functions sorted by metric: Exclusive Total CPU Time
+
+Excl. Total   Incl. Total    Name
+CPU           CPU
+ sec.      %   sec.      %
+0.050 100.00  0.050 100.00   <Total>
+0.019  39.39  0.029  59.60   itch::BookBaseline::insert(unsigned long, itch::Order)
+0.009  19.19  0.011  23.23   itch::BookBaseline::subtract(std::__detail::_Node_iterator<std::pair<unsigned long const, itch::Order>, false, false>, unsigned int)
+0.004   9.09  0.004   9.09   <static>@0x9fc63 (<libc.so.6>)
+0.004   7.07  0.004   9.09   std::_Hashtable<unsigned long, std::pair<unsigned long const, itch::Order>, std::allocator<std::pair<unsigned long const, itch::Order> >, std::__detail::_Select1st, std::equal_to<unsigned long>, std::hash<unsigned long>, std::__detail::_Mod_range_hashing, std::__detail::_Default_ranged_hash, std::__detail::_Prime_rehash_policy, std::__detail::_Hashtable_traits<false, false, true> >::_M_insert_unique_node(unsigned long, unsigned long, std::__detail::_Hash_node<std::pair<unsigned long const, itch::Order>, false>*, unsigned long)
+0.002   4.04  0.002   4.04   itch::BookBaseline::on_delete(itch::OrderDelete const&)
+0.002   4.04  0.002   4.04   std::_Rb_tree_rebalance_for_erase(std::_Rb_tree_node_base*, std::_Rb_tree_node_base&)
+0.002   3.03  0.002   4.04   free
+0.002   3.03  0.003   6.06   std::_Hashtable<unsigned long, std::pair<unsigned long const, itch::Order>, std::allocator<std::pair<unsigned long const, itch::Order> >, std::__detail::_Select1st, std::equal_to<unsigned long>, std::hash<unsigned long>, std::__detail::_Mod_range_hashing, std::__detail::_Default_ranged_hash, std::__detail::_Prime_rehash_policy, std::__detail::_Hashtable_traits<false, false, true> >::~_Hashtable()
+0.001   2.02  0.001   2.02   <static>@0x161e67 (<libc.so.6>)
+0.001   2.02  0.004   7.07   itch::BookBaseline::on_replace(itch::OrderReplace const&)
+0.001   2.02  0.005  10.10   malloc
+0.001   1.01  0.001   1.01   (anonymous namespace)::Replay::changed(unsigned short)
+0.001   1.01  0.050 100.00   (anonymous namespace)::run(std::filesystem::__cxx11::path const&, std::filesystem::__cxx11::path const&)
+0.001   1.01  0.001   1.01   itch::BookBaseline::reduce(unsigned long, unsigned int)
+0.001   1.01  0.001   2.02   std::_Rb_tree<unsigned int, std::pair<unsigned int const, itch::Level>, std::_Select1st<std::pair<unsigned int const, itch::Level> >, std::less<unsigned int>, std::allocator<std::pair<unsigned int const, itch::Level> > >::_M_erase(std::_Rb_tree_node<std::pair<unsigned int const, itch::Level> >*) [clone .isra.0]
+0.001   1.01  0.001   1.01   std::_Rb_tree_decrement(std::_Rb_tree_node_base*)
+0.      0.    0.001   2.02   (anonymous namespace)::Replay::~Replay()
+0.      0.    0.004   8.08   <static>@0x29c21 (<libc.so.6>)
+0.      0.    0.029  58.59   itch::BookBaseline::on_add(itch::AddOrder const&)

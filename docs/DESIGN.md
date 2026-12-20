@@ -111,3 +111,9 @@ python tools/validate.py data/reference
 ```
 
 The reference can also read the original `.gz` archive directly. For a slice whose name lacks the session date, add `--date 2019-12-30` to the conversion command.
+
+## Phase 4 · Measuring and speeding up the book
+
+**Profile before changes.** I pinned the unchanged Release replay from Phase 3 to CPU 2 and used the first ten million messages, including the market open. The host denied [perf stat](../results/phase4/perf-stat.txt) and [perf record](../results/phase4/perf-record.txt), even for user-space events. [GNU gprofng clock sampling](../results/phase4/gprofng.txt) placed `BookBaseline::insert` and `subtract` first and second in both profiles. Order deletion and hash-table insertion also appeared near the top. The samples are sparse. They point to order and level maintenance, but they cannot establish a cache-miss rate.
+
+**First change.** The day’s [maximum reference](../results/stats.json) was 308,631,072 and the [peak live count](../results/phase4/peak.txt) was 1,924,078. A direct index would reserve an entry for every reference through the maximum. Instead, a single preallocated vector holds both keys and orders. The table rounds twice the peak up to a power of two and caps occupancy at half. An index locates an order. On deletion, moving entries back along their probe paths keeps later orders findable. The first measurement kept both price maps.
